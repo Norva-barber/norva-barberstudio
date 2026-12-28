@@ -201,10 +201,10 @@ document.getElementById('bookingForm')
   const { error } = await supabaseClient
     .from('citas')
     .insert([{
-     nombre_del_cliente: nombre,
-telefono_del_cliente: 'No proporcionado',
-servicio: servicio,
-inicio_del_turno: inicio
+     customer_name: nombre,
+customer_phone: 'No proporcionado',
+service: servicio,
+start_at: inicio
     }]);
 
   if (error) {
