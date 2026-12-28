@@ -115,8 +115,7 @@ value="En mi domicilio - La Figurita">
 <option value="">Primero elegí una fecha</option>
 </select>
 
-<label>Dirección (si corresponde)</label>
-<input id="direccion" placeholder="Dirección del servicio">
+
 
 <button class="btn" type="submit">
 CONFIRMAR POR WHATSAPP
@@ -187,8 +186,7 @@ document.getElementById('bookingForm')
  '%0AServicio: '+encodeURIComponent(document.getElementById('servicio').value)+
  '%0AModalidad: '+encodeURIComponent(document.getElementById('modalidad').value)+
  '%0AFecha: '+encodeURIComponent(fecha.value)+
- '%0AHora: '+encodeURIComponent(hora.value)+
- '%0ADirección: '+encodeURIComponent(document.getElementById('direccion').value);
+'%0AHora: '+encodeURIComponent(hora.value);
 
  window.open('https://wa.me/59893471930?text='+mensaje,'_blank');
 });
