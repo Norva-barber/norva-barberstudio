@@ -199,7 +199,7 @@ document.getElementById('bookingForm')
   ).toISOString();
 
   const { error } = await supabaseClient
-    .from('citas')
+    .from('appointments')
     .insert([{
      customer_name: nombre,
 customer_phone: 'No proporcionado',
