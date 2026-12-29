@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NØRVA | Administración</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#090909;
+  color:#eee;
+  font-family:Arial,sans-serif;
+}
+header{
+  text-align:center;
+  padding:30px 15px;
+  border-bottom:1px solid #c69b42;
+}
+header h1{
+  color:#d8b45e;
+  font-size:36px;
+  margin:0;
+}
+header p{color:#aaa;letter-spacing:3px}
+main{
+  max-width:1050px;
+  margin:35px auto;
+  padding:20px;
+}
+.panel{
+  background:#151515;
+  border:1px solid #8d6b2c;
+  border-radius:12px;
+  padding:25px;
+}
+h2{color:#d8b45e}
+input{
+  display:block;
+  width:100%;
+  padding:14px;
+  margin:12px 0;
+  border:1px solid #555;
+  border-radius:6px;
+  background:#222;
+  color:white;
+  font-size:16px;
+}
+button{
+  padding:13px 20px;
+  background:#c69b42;
+  color:#080808;
+  border:0;
+  border-radius:6px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:hover{background:#e0b957}
+#login{max-width:430px;margin:55px auto}
+#admin{display:none}
+#message{color:#d8b45e;margin-top:15px}
+.table-wrap{overflow-x:auto}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:20px;
+  min-width:650px;
+}
+th,td{
+  padding:14px 10px;
+  border-bottom:1px solid #383838;
+  text-align:left;
+}
+th{color:#d8b45e}
+.status{
+  color:#d8b45e;
+  font-weight:bold;
+}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.small{color:#aaa;font-size:13px}
+@media(max-width:600px){
+  main{padding:12px}
+  .panel{padding:16px}
+  header h1{font-size:29px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>NØRVA</h1>
+  <p>BARBER STUDIO · ADMINISTRACIÓN</p>
+</header>
+
+<main>
+
+<section id="login" class="panel">
+  <h2>Acceso administrador</h2>
+  <p class="small">Ingresá con tu cuenta privada.</p>
+
+  <input id="email" type="email"
+    placeholder="Correo electrónico">
+
+  <input id="password" type="password"
+    placeholder="Contraseña">
+
+  <button onclick="login()" style="width:100%">
+    INICIAR SESIÓN
+  </button>
+
+  <p id="message"></p>
+</section>
+
+<section id="admin" class="panel">
+  <div class="top">
+    <div>
+      <h2>Panel de reservas</h2>
+      <p class="small">Administración de turnos NØRVA</p>
+    </div>
+    <button onclick="logout()">CERRAR SESIÓN</button>
+  </div>
+
+  <button onclick="loadAppointments()">
+    ACTUALIZAR RESERVAS
+  </button>
+
+  <p id="result" class="small"></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Servicio</th>
+          <th>Fecha</th>
+          <th>Horario</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody id="appointments"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL =
+'https://umpdzegljpcrjtntzhlq.supabase.co';
+
+const SUPABASE_KEY = 'sb_publishable_yCaAuOt8CrkgW8WMlgySDw_R35CU_I1';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function login(){
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const message = document.getElementById('message');
+
+  message.textContent = 'Ingresando...';
+
+  const {data,error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    message.textContent = 'Error: ' + error.message;
+    return;
+  }
+
+  document.getElementById('login').style.display='none';
+  document.getElementById('admin').style.display='block';
+
+  await loadAppointments();
+}
+
+async function loadAppointments(){
+  const result = document.getElementById('result');
+  const tbody = document.getElementById('appointments');
+
+  result.textContent='Cargando reservas...';
+  tbody.innerHTML='';
+
+  const {data,error} = await db
+    .from('appointments')
+    .select('id,customer_name,customer_phone,service,start_at,end_at,status,created_at')
+    .order('start_at',{ascending:true});
+
+  if(error){
+    result.textContent='Error al cargar: '+error.message;
+    return;
+  }
+
+  result.textContent='Reservas encontradas: '+data.length;
+
+  if(data.length===0){
+    tbody.innerHTML='<tr><td colspan="5">Todavía no hay reservas.</td></tr>';
+    return;
+  }
+
+  data.forEach(cita=>{
+    const fecha = new Date(cita.start_at);
+
+    const dia = fecha.toLocaleDateString('es-UY',{
+      timeZone:'America/Montevideo'
+    });
+
+    const hora = fecha.toLocaleTimeString('es-UY',{
+      timeZone:'America/Montevideo',
+      hour:'2-digit',
+      minute:'2-digit'
+    });
+
+    const fila=document.createElement('tr');
+
+    [cita.customer_name,cita.service,dia,hora,cita.status]
+      .forEach((valor,index)=>{
+        const celda=document.createElement('td');
+        celda.textContent=valor || '-';
+        if(index===4) celda.className='status';
+        fila.appendChild(celda);
+      });
+
+    tbody.appendChild(fila);
+  });
+}
+
+async function logout(){
+  await db.auth.signOut();
+  document.getElementById('admin').style.display='none';
+  document.getElementById('login').style.display='block';
+  document.getElementById('password').value='';
+  document.getElementById('message').textContent='Sesión cerrada.';
+}
+
+async function checkSession(){
+  const {data}=await db.auth.getSession();
+
+  if(data.session){
+    document.getElementById('login').style.display='none';
+    document.getElementById('admin').style.display='block';
+    await loadAppointments();
+  }
+}
+
+checkSession();
+</script>
+
+</body>
+</html>
