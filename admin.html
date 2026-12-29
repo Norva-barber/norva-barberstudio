@@ -118,12 +118,11 @@ th{color:#d8b45e}
 
 .small{color:#aaa;font-size:13px}
 
-.filters{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
-  margin-top:20px;
-}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 8px}
+.stat-card{background:#202020;border:1px solid #574522;border-radius:9px;padding:16px}
+.stat-card span{display:block;color:#aaa;font-size:13px;margin-bottom:8px}
+.stat-card strong{font-size:28px;color:#d8b45e}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:20px}
 
 .actions{
   display:flex;
@@ -149,6 +148,9 @@ th{color:#d8b45e}
   .panel{padding:16px}
   header h1{font-size:29px}
   .filters{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,1fr);gap:7px}
+  .stat-card{padding:11px 8px}
+  .stat-card strong{font-size:23px}
 }
 </style>
 </head>
@@ -194,6 +196,12 @@ th{color:#d8b45e}
     ACTUALIZAR RESERVAS
   </button>
 
+  <div class="stats">
+    <div class="stat-card"><span>Pendientes</span><strong id="pendingCount">0</strong></div>
+    <div class="stat-card"><span>Confirmadas</span><strong id="confirmedCount">0</strong></div>
+    <div class="stat-card"><span>Canceladas</span><strong id="cancelledCount">0</strong></div>
+  </div>
+
   <div class="filters">
     <input
       id="search"
@@ -207,6 +215,11 @@ th{color:#d8b45e}
       <option value="confirmed">Confirmadas</option>
       <option value="cancelled">Canceladas</option>
     </select>
+
+    <select id="dateFilter" onchange="renderAppointments()">
+      <option value="all">Todas las fechas</option>
+      <option value="today">Solo reservas de hoy</option>
+    </select>
   </div>
 
   <p id="result" class="small"></p>
@@ -217,6 +230,7 @@ th{color:#d8b45e}
       <thead>
         <tr>
           <th>Cliente</th>
+          <th>Teléfono / WhatsApp</th>
           <th>Servicio</th>
           <th>Fecha</th>
           <th>Horario</th>
@@ -303,8 +317,11 @@ function renderAppointments(){
     .value.trim().toLowerCase();
 
   const filter = document.getElementById('statusFilter').value;
+  const dateFilter = document.getElementById('dateFilter').value;
+  updateCounters();
 
   tbody.innerHTML = '';
+  const today = localDateKey(new Date());
 
   const filtered = allAppointments.filter(cita => {
 
@@ -314,7 +331,8 @@ function renderAppointments(){
     const matchesStatus =
       filter === 'all' || cita.status === filter;
 
-    return matchesName && matchesStatus;
+    const matchesDate = dateFilter === 'all' || localDateKey(new Date(cita.start_at)) === today;
+    return matchesName && matchesStatus && matchesDate;
   });
 
   result.textContent =
@@ -326,7 +344,7 @@ function renderAppointments(){
     const fila = document.createElement('tr');
     const celda = document.createElement('td');
 
-    celda.colSpan = 6;
+    celda.colSpan = 7;
     celda.textContent = 'No se encontraron reservas.';
 
     fila.appendChild(celda);
@@ -351,19 +369,29 @@ function renderAppointments(){
 
     const fila = document.createElement('tr');
 
-    const valores = [
-      cita.customer_name,
-      cita.service,
-      dia,
-      hora
-    ];
+    const nombre = document.createElement('td');
+    nombre.textContent = cita.customer_name || '-';
+    fila.appendChild(nombre);
 
-    valores.forEach(valor => {
+    const telefono = document.createElement('td');
+    const numeroWhatsApp = normalizePhone(cita.customer_phone);
+    if(numeroWhatsApp){
+      const enlace = document.createElement('a');
+      enlace.href = 'https://wa.me/' + numeroWhatsApp;
+      enlace.target = '_blank';
+      enlace.rel = 'noopener noreferrer';
+      enlace.textContent = cita.customer_phone || 'Abrir WhatsApp';
+      enlace.style.color = '#65c98a';
+      telefono.appendChild(enlace);
+    }else{
+      telefono.textContent = cita.customer_phone || '-';
+    }
+    fila.appendChild(telefono);
 
+    [cita.service, dia, hora].forEach(valor => {
       const celda = document.createElement('td');
       celda.textContent = valor || '-';
       fila.appendChild(celda);
-
     });
 
     const estado = document.createElement('td');
