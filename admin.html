@@ -415,6 +415,44 @@ function renderAppointments(){
   });
 }
 
+function updateCounters(){
+   const count = status =>
+     allAppointments.filter(cita => cita.status === status).length;
+
+   document.getElementById('pendingCount').textContent = count('pending');
+   document.getElementById('confirmedCount').textContent = count('confirmed');
+   document.getElementById('cancelledCount').textContent = count('cancelled');
+}
+
+function localDateKey(date){
+   const parts = new Intl.DateTimeFormat('en-CA',{
+     timeZone:'America/Montevideo',
+     year:'numeric',
+     month:'2-digit',
+     day:'2-digit'
+   }).formatToParts(date);
+
+   const values = {};
+   parts.forEach(part => values[part.type] = part.value);
+   return values.year + '-' + values.month + '-' + values.day;
+}
+
+function normalizePhone(phone){
+   let digits = String(phone || '').replace(/\\D/g,'');
+
+   if(!digits) return '';
+
+   if(digits.startsWith('00')) digits = digits.slice(2);
+   if(digits.startsWith('598')) return digits;
+   if(digits.startsWith('0')) digits = digits.slice(1);
+
+   // Números uruguayos locales: se agrega el prefijo internacional 598.
+   if(digits.length === 8 || digits.length === 9) return '598' + digits;
+
+   // Si ya contiene otro prefijo internacional, se conserva.
+   return digits.length >= 10 ? digits : '';
+}
+
 function statusLabel(status){
 
   const labels = {
